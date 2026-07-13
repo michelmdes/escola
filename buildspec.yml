@@ -1,0 +1,90 @@
+# AWS CodeBuild — CI/CD do projeto Escola
+# Pré-requisitos: repositório ECR, cluster ECS Fargate e variáveis abaixo configuradas no projeto CodeBuild.
+version: 0.2
+
+env:
+  variables:
+    APP_NAME: escola
+    IMAGE_REPO_NAME: escola
+    CONTAINER_NAME: escola-api
+    AWS_DEFAULT_REGION: us-east-1
+    SOURCE_DIR: .
+  parameter-store:
+    # Opcional: defina no Parameter Store se preferir não usar variáveis do projeto
+    # ECS_CLUSTER: /escola/ecs/cluster
+    # ECS_SERVICE: /escola/ecs/service
+    # ECS_TASK_DEFINITION: /escola/ecs/task-definition
+
+phases:
+  install:
+    runtime-versions:
+      java: corretto17
+    commands:
+      - echo "Instalando dependências em ${SOURCE_DIR}..."
+      - cd "${SOURCE_DIR}"
+      - java -version
+      - mvn -version
+
+  pre_build:
+    commands:
+      - echo "Autenticando no Amazon ECR..."
+      - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - ECR_URI=${ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com
+      - IMAGE_URI=${ECR_URI}/${IMAGE_REPO_NAME}
+      - COMMIT_HASH=$(echo ${CODEBUILD_RESOLVED_SOURCE_VERSION} | cut -c 1-7)
+      - IMAGE_TAG=${COMMIT_HASH:-latest}
+      - aws ecr get-login-password --region ${AWS_DEFAULT_REGION} | docker login --username AWS --password-stdin ${ECR_URI}
+
+  build:
+    commands:
+      - cd "${SOURCE_DIR}"
+      - echo "Executando testes e build Maven..."
+      - mvn -B clean test package
+      - echo "Construindo imagem Docker..."
+      - docker build -t ${IMAGE_REPO_NAME}:${IMAGE_TAG} .
+      - docker tag ${IMAGE_REPO_NAME}:${IMAGE_TAG} ${IMAGE_URI}:${IMAGE_TAG}
+      - docker tag ${IMAGE_REPO_NAME}:${IMAGE_TAG} ${IMAGE_URI}:latest
+
+  post_build:
+    commands:
+      - echo "Publicando imagem no ECR..."
+      - docker push ${IMAGE_URI}:${IMAGE_TAG}
+      - docker push ${IMAGE_URI}:latest
+      - |
+        if [ -n "${ECS_CLUSTER}" ] && [ -n "${ECS_SERVICE}" ] && [ -n "${ECS_TASK_DEFINITION}" ]; then
+          echo "Atualizando serviço ECS ${ECS_SERVICE}..."
+          TASK_DEF=$(aws ecs describe-task-definition \
+            --task-definition "${ECS_TASK_DEFINITION}" \
+            --query 'taskDefinition' \
+            --output json)
+          NEW_TASK_DEF=$(echo "${TASK_DEF}" | \
+            jq --arg IMAGE "${IMAGE_URI}:${IMAGE_TAG}" \
+               --arg CONTAINER "${CONTAINER_NAME}" \
+               '.containerDefinitions = (.containerDefinitions | map(if .name == $CONTAINER then .image = $IMAGE else . end)) |
+                del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)')
+          NEW_TASK_ARN=$(aws ecs register-task-definition \
+            --cli-input-json "${NEW_TASK_DEF}" \
+            --query 'taskDefinition.taskDefinitionArn' \
+            --output text)
+          aws ecs update-service \
+            --cluster "${ECS_CLUSTER}" \
+            --service "${ECS_SERVICE}" \
+            --task-definition "${NEW_TASK_ARN}" \
+            --force-new-deployment
+          aws ecs wait services-stable \
+            --cluster "${ECS_CLUSTER}" \
+            --services "${ECS_SERVICE}"
+          echo "Deploy concluído: ${NEW_TASK_ARN}"
+        else
+          echo "Variáveis ECS_* não definidas — build e push concluídos; deploy manual necessário."
+        fi
+
+artifacts:
+  files:
+    - ${SOURCE_DIR}/target/surefire-reports/**/*
+    - ${SOURCE_DIR}/target/site/jacoco/**/*
+  discard-paths: no
+
+cache:
+  paths:
+    - '/root/.m2/**/*'

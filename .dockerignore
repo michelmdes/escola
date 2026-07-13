@@ -1,0 +1,5 @@
+target/*
+!target/escola-*.jar
+.git
+.idea
+*.iml
