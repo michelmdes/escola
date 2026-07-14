@@ -1,0 +1,95 @@
+/**
+ * Escola — estilos customizados (SB Admin 2)
+ */
+
+:root {
+    --escola-primary: #4e73df;
+    --escola-success: #1cc88a;
+    --escola-info: #36b9cc;
+    --escola-warning: #f6c23e;
+}
+
+.sidebar-brand-text {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.border-left-primary {
+    border-left: 0.25rem solid var(--escola-primary) !important;
+}
+
+.border-left-success {
+    border-left: 0.25rem solid var(--escola-success) !important;
+}
+
+.border-left-info {
+    border-left: 0.25rem solid var(--escola-info) !important;
+}
+
+.border-left-warning {
+    border-left: 0.25rem solid var(--escola-warning) !important;
+}
+
+.chart-area {
+    position: relative;
+    min-height: 280px;
+}
+
+.chart-area canvas {
+    max-height: 320px;
+}
+
+.chart-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+    color: #858796;
+    font-size: 1rem;
+}
+
+.table-empty-hint {
+    color: #858796;
+    padding: 2rem 1rem;
+    text-align: center;
+    font-size: 1rem;
+}
+
+#escola-alert-container {
+    position: relative;
+    z-index: 10;
+}
+
+.modal-dialog {
+    max-width: 520px;
+}
+
+.modal-body .form-group:last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+    .chart-area,
+    .chart-placeholder {
+        min-height: 220px;
+    }
+
+    .d-sm-flex .btn {
+        margin-top: 0.75rem;
+    }
+
+    .table-responsive {
+        font-size: 0.9rem;
+    }
+
+    .modal-dialog {
+        margin: 1rem;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+    .container-fluid {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+}

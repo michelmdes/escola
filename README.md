@@ -41,6 +41,12 @@ mvn test jacoco:report
 Com H2 (padrão):
 
 ```bash
+mvn spring-boot:run
+```
+
+Alternativa (exec plugin):
+
+```bash
 mvn exec:java
 ```
 
@@ -49,8 +55,28 @@ Com SQLite:
 ```bash
 set DB_TYPE=SQLITE
 set DB_PATH=./data/escola.db
-mvn exec:java
+mvn spring-boot:run
 ```
+
+## Frontend de gestão
+
+O painel web fica em `front/` (SB Admin 2) e é servido pela mesma aplicação Spring Boot na porta 8080.
+
+1. Suba a API: `mvn spring-boot:run`
+2. Abra no navegador: **http://localhost:8080/index.html**
+
+Páginas principais:
+
+| Página | URL |
+|--------|-----|
+| Dashboard | `/index.html` |
+| Professores | `/professores.html` |
+| Alunos | `/alunos.html` |
+| Detalhe do aluno | `/aluno-detalhe.html?id={id}` |
+| Matérias | `/materias.html` |
+| Notas | `/notas.html` |
+
+Validação manual end-to-end: `specs/001-frontend-gestao/quickstart.md`
 
 Variáveis de ambiente:
 
@@ -92,6 +118,7 @@ curl -X POST http://localhost:8080/professores ^
 escola/
 ├── pom.xml
 ├── README.md
+├── front/               # Frontend SB Admin 2 (HTML/CSS/JS)
 └── src/
     ├── main/java/dojo/escola/
     │   ├── EscolaApplication.java
