@@ -54,6 +54,27 @@ public class EscolaService {
     }
 
     @Transactional
+    public Optional<Professor> atualizarProfessor(long id, Professor dados) {
+        if (!professorRepository.existsById(id)) {
+            return Optional.empty();
+        }
+        Professor atualizado = new Professor(id, dados.getNome(), dados.getEmail(), dados.getEspecialidade());
+        return Optional.of(professorRepository.save(atualizado));
+    }
+
+    @Transactional
+    public boolean excluirProfessor(long id) {
+        if (!professorRepository.existsById(id)) {
+            return false;
+        }
+        if (materiaRepository.existsByProfessorId(id)) {
+            throw new EscolaException("Não é possível excluir professor com matérias vinculadas");
+        }
+        professorRepository.deleteById(id);
+        return true;
+    }
+
+    @Transactional
     public Aluno cadastrarAluno(Aluno aluno) {
         if (aluno.getCep() != null && !aluno.getCep().isBlank()) {
             aluno = enriquecerEndereco(aluno);
@@ -70,6 +91,39 @@ public class EscolaService {
     }
 
     @Transactional
+    public Optional<Aluno> atualizarAluno(long id, Aluno dados) {
+        if (!alunoRepository.existsById(id)) {
+            return Optional.empty();
+        }
+        Aluno atualizado = new Aluno(
+                id,
+                dados.getNome(),
+                dados.getEmail(),
+                dados.getMatricula(),
+                dados.getCep(),
+                null,
+                null,
+                null
+        );
+        if (atualizado.getCep() != null && !atualizado.getCep().isBlank()) {
+            atualizado = enriquecerEndereco(atualizado);
+        }
+        return Optional.of(alunoRepository.save(atualizado));
+    }
+
+    @Transactional
+    public boolean excluirAluno(long id) {
+        if (!alunoRepository.existsById(id)) {
+            return false;
+        }
+        if (notaRepository.existsByAlunoId(id)) {
+            throw new EscolaException("Não é possível excluir aluno com notas registradas");
+        }
+        alunoRepository.deleteById(id);
+        return true;
+    }
+
+    @Transactional
     public Materia cadastrarMateria(Materia materia) {
         if (!professorRepository.existsById(materia.getProfessorId())) {
             throw new EscolaException("Professor não encontrado: " + materia.getProfessorId());
@@ -79,6 +133,34 @@ public class EscolaService {
 
     public List<Materia> listarMaterias() {
         return materiaRepository.findAll(Sort.by("nome"));
+    }
+
+    public Optional<Materia> buscarMateria(long id) {
+        return materiaRepository.findById(id);
+    }
+
+    @Transactional
+    public Optional<Materia> atualizarMateria(long id, Materia dados) {
+        if (!materiaRepository.existsById(id)) {
+            return Optional.empty();
+        }
+        if (!professorRepository.existsById(dados.getProfessorId())) {
+            throw new EscolaException("Professor não encontrado: " + dados.getProfessorId());
+        }
+        Materia atualizada = new Materia(id, dados.getNome(), dados.getCargaHoraria(), dados.getProfessorId());
+        return Optional.of(materiaRepository.save(atualizada));
+    }
+
+    @Transactional
+    public boolean excluirMateria(long id) {
+        if (!materiaRepository.existsById(id)) {
+            return false;
+        }
+        if (notaRepository.existsByMateriaId(id)) {
+            throw new EscolaException("Não é possível excluir matéria com notas registradas");
+        }
+        materiaRepository.deleteById(id);
+        return true;
     }
 
     @Transactional
@@ -94,6 +176,34 @@ public class EscolaService {
 
     public List<Nota> listarNotas() {
         return notaRepository.findAll(Sort.by("id"));
+    }
+
+    public Optional<Nota> buscarNota(long id) {
+        return notaRepository.findById(id);
+    }
+
+    @Transactional
+    public Optional<Nota> atualizarNota(long id, Nota dados) {
+        if (!notaRepository.existsById(id)) {
+            return Optional.empty();
+        }
+        if (!alunoRepository.existsById(dados.getAlunoId())) {
+            throw new EscolaException("Aluno não encontrado: " + dados.getAlunoId());
+        }
+        if (!materiaRepository.existsById(dados.getMateriaId())) {
+            throw new EscolaException("Matéria não encontrada: " + dados.getMateriaId());
+        }
+        Nota atualizada = new Nota(id, dados.getAlunoId(), dados.getMateriaId(), dados.getValor());
+        return Optional.of(notaRepository.save(atualizada));
+    }
+
+    @Transactional
+    public boolean excluirNota(long id) {
+        if (!notaRepository.existsById(id)) {
+            return false;
+        }
+        notaRepository.deleteById(id);
+        return true;
     }
 
     public List<Nota> listarNotasDoAluno(long alunoId) {

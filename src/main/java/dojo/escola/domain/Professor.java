@@ -30,7 +30,12 @@ public class Professor {
     }
 
     public Professor(String nome, String email, String especialidade) {
+        this(null, nome, email, especialidade);
+    }
+
+    public Professor(Long id, String nome, String email, String especialidade) {
         validar(nome, email);
+        this.id = id;
         this.nome = nome;
         this.email = email;
         this.especialidade = especialidade;

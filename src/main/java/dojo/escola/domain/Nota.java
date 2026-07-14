@@ -30,7 +30,12 @@ public class Nota {
     }
 
     public Nota(Long alunoId, Long materiaId, double valor) {
+        this(null, alunoId, materiaId, valor);
+    }
+
+    public Nota(Long id, Long alunoId, Long materiaId, double valor) {
         validar(alunoId, materiaId, valor);
+        this.id = id;
         this.alunoId = alunoId;
         this.materiaId = materiaId;
         this.valor = valor;

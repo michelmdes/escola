@@ -30,7 +30,12 @@ public class Materia {
     }
 
     public Materia(String nome, int cargaHoraria, Long professorId) {
+        this(null, nome, cargaHoraria, professorId);
+    }
+
+    public Materia(Long id, String nome, int cargaHoraria, Long professorId) {
         validar(nome, cargaHoraria, professorId);
+        this.id = id;
         this.nome = nome;
         this.cargaHoraria = cargaHoraria;
         this.professorId = professorId;
